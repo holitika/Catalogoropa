@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tienda de ropa</title>
+<meta name="description" content="Catálogo de ropa. Arma tu pedido y envíalo por WhatsApp.">
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#1f1d1a;--mute:#756f66;--line:#e8e3da;--acc:#1f1d1a;--wa:#1faa59;--danger:#c0392b;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+header.top{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 0}
+.bar h1{font-size:20px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.wa{background:var(--wa);border-color:var(--wa)}
+.btn.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.cartbtn{position:relative}
+.badge{position:absolute;top:-6px;right:-6px;background:var(--wa);color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.tagline{color:var(--mute);margin:0 0 10px;font-size:14px}
+.tools{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;white-space:nowrap;font-size:14px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{width:100%;border:1px solid var(--line);border-radius:999px;padding:9px 16px;background:var(--card);margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:14px 0 90px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}}
+@media(min-width:960px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;position:relative}
+.card .ph{aspect-ratio:3/4;background:#efeae1;cursor:pointer;position:relative}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .meta{padding:10px 12px 12px}
+.card .nm{font-weight:600;font-size:15px;margin:0 0 2px}
+.card .pr{margin:0;font-size:15px}
+.card .sz{color:var(--mute);font-size:13px;margin:2px 0 0}
+.tag{position:absolute;top:8px;left:8px;background:rgba(31,29,26,.85);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px}
+.tag.draft{background:#d68a00}
+.tag.sold{background:var(--danger)}
+.card.off .ph img{opacity:.45}
+.admbar{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
+.empty{text-align:center;color:var(--mute);padding:60px 10px}
+.foot{border-top:1px solid var(--line);padding:18px 0 90px;color:var(--mute);font-size:14px;white-space:pre-line}
+.foot h3{margin:0 0 6px;color:var(--ink);font-size:15px}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.ov.open{display:flex}
+@media(min-width:700px){.ov{align-items:center}}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+@media(min-width:700px){.sheet{border-radius:20px}}
+.sheet h2{margin:0 0 10px;font-size:19px}
+.row{display:flex;gap:8px;align-items:center}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:12px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal img{scroll-snap-align:center;flex:0 0 100%;min-width:0;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#efeae1}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input.t,textarea.t,select.t{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+textarea.t{min-height:90px;resize:vertical}
+.sizes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sizes .chip.on{background:var(--ink)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.thumb{position:relative;width:78px;height:104px;border-radius:10px;overflow:hidden;background:#efeae1}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;line-height:1}
+.thumb .first{position:absolute;left:3px;bottom:3px;font-size:10px;background:rgba(255,255,255,.9);padding:1px 6px;border-radius:999px}
+.addph{width:78px;height:104px;border:2px dashed var(--line);border-radius:10px;background:transparent;font-size:12px;color:var(--mute)}
+.cartrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.cartrow img{width:56px;height:74px;object-fit:cover;border-radius:8px;background:#efeae1}
+.cartrow .i{flex:1;min-width:0}
+.total{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin:14px 0}
+.note{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;z-index:90;font-size:14px;display:none;max-width:90vw}
+.fab{position:fixed;right:14px;bottom:14px;z-index:30;display:none;gap:8px;flex-direction:column;align-items:flex-end}
+body.admin .fab{display:flex}
+.fab .btn{box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.admtag{background:#d68a00;color:#fff;font-size:12px;border-radius:999px;padding:2px 10px}
+.hide{display:none!important}
+.stat{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <h1 id="storeName">Tienda</h1>
+      <span id="admTag" class="admtag hide">Modo edición</span>
+      <span id="saveStat" class="stat"></span>
+      <button class="btn ghost sm hide" id="btnSettings">⚙ Ajustes</button>
+      <button class="btn ghost sm hide" id="btnExit">Salir</button>
+      <button class="btn cartbtn" id="btnCart">Mi pedido<span class="badge hide" id="cartCount">0</span></button>
+    </div>
+    <p class="tagline" id="tagline"></p>
+    <input class="search" id="q" type="search" placeholder="Buscar prenda…">
+    <div class="tools" id="cats"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+  <div class="empty hide" id="empty"></div>
+  <div class="foot hide" id="foot"><h3>Condiciones</h3><div id="conds"></div></div>
+</main>
+
+<div class="fab" id="fab">
+  <button class="btn wa" id="btnCam">📷 Tomar foto</button>
+  <button class="btn" id="btnPick">🖼 Subir fotos</button>
+</div>
+<input type="file" id="fileCam" accept="image/*" capture="environment" class="hide">
+<input type="file" id="filePick" accept="image/*" multiple class="hide">
+<input type="file" id="fileAdd" accept="image/*" multiple class="hide">
+
+<!-- Producto (cliente) -->
+<div class="ov" id="ovProd"><div class="sheet" id="shProd"></div></div>
+<!-- Carro -->
+<div class="ov" id="ovCart"><div class="sheet" id="shCart"></div></div>
+<!-- Editar producto -->
+<div class="ov" id="ovEdit"><div class="sheet" id="shEdit"></div></div>
+<!-- Ajustes -->
+<div class="ov" id="ovSet"><div class="sheet" id="shSet"></div></div>
+<!-- PIN -->
+<div class="ov" id="ovPin"><div class="sheet">
+  <h2>Modo edición</h2>
+  <label class="f" for="pinIn">PIN</label>
+  <input class="t" id="pinIn" type="password" inputmode="numeric" autocomplete="off">
+  <p class="note" id="pinErr"></p>
+  <div class="row"><button class="btn" id="pinOk">Entrar</button><button class="btn ghost" id="pinNo">Cancelar</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const money = n => '$' + Math.round(n).toLocaleString('es-CL');
+  let DATA = { settings: {}, products: [] };
+  let admin = false, PIN = '', cat = '', query = '';
+  let cart = [];            // {id,size,qty}
+  let addTarget = null;     // id del producto al que se agregan fotos
+  let saveChain = Promise.resolve();
+
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    for (const k in (props || {})) {
+      const v = props[k];
+      if (k === 'class') e.className = v;
+      else if (k === 'on') for (const ev in v) e.addEventListener(ev, v[ev]);
+      else if (k in e && k !== 'list') e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+    return e;
+  }
+  function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms); }
+  const open = id => $(id).classList.add('open');
+  const close = id => $(id).classList.remove('open');
+  document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id !== 'ovPin') o.classList.remove('open'); }));
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (_) {} }
+  };
+
+  /* ---------- API ---------- */
+  async function api(path, opts = {}) {
+    const r = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), ...(admin ? { 'x-pin': PIN } : {}) } });
+    let j = null; try { j = await r.json(); } catch (_) {}
+    if (!r.ok) { const e = new Error((j && j.error) || 'Error'); e.status = r.status; throw e; }
+    return j;
+  }
+  async function load() {
+    try { DATA = await api('/api/catalog'); } catch (e) { toast('No se pudo cargar el catálogo'); }
+    DATA.settings = DATA.settings || {}; DATA.products = DATA.products || [];
+    render();
+  }
+  function persist() {
+    $('saveStat').textContent = 'Guardando…';
+    const snapshot = JSON.stringify({ settings: DATA.settings, products: DATA.products });
+    saveChain = saveChain.then(async () => {
+      try {
+        const saved = await api('/api/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: snapshot });
+        DATA = saved;
+        $('saveStat').textContent = 'Guardado ✓';
+        setTimeout(() => { if ($('saveStat').textContent === 'Guardado ✓') $('saveStat').textContent = ''; }, 2000);
+      } catch (e) {
+        $('saveStat').textContent = '';
+        toast(e.status === 401 ? 'PIN inválido, vuelve a entrar' : 'No se pudo guardar. Reintenta.');
+        if (e.status === 401) exitAdmin();
+      }
+    });
+    return saveChain;
+  }
+
+  /* ---------- Render ---------- */
+  const avail = p => (p.stock | 0) > 0;
+  function visible() {
+    const q = query.trim().toLowerCase();
+    return DATA.products
+      .filter(p => admin || !p.hidden)
+      .filter(p => !cat || p.category === cat)
+      .filter(p => !q || (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q))
+      .sort((a, b) => (admin ? 0 : (avail(b) - avail(a))) || (b.createdAt || 0) - (a.createdAt || 0));
+  }
+  function render() {
+    const s = DATA.settings;
+    $('storeName').textContent = s.storeName || 'Tienda';
+    document.title = s.storeName || 'Tienda de ropa';
+    $('tagline').textContent = s.tagline || '';
+    $('tagline').classList.toggle('hide', !s.tagline);
+    // categorías
+    const cats = [...new Set(DATA.products.filter(p => admin || !p.hidden).map(p => p.category).filter(Boolean))].sort();
+    $('cats').replaceChildren(...(cats.length ? [h('button', { class: 'chip' + (!cat ? ' on' : ''), on: { click: () => { cat = ''; render(); } } }, 'Todo'),
+      ...cats.map(c => h('button', { class: 'chip' + (cat === c ? ' on' : ''), on: { click: () => { cat = c; render(); } } }, c))] : []));
+    if (cat && !cats.includes(cat)) cat = '';
+    // grilla
+    const list = visible();
+    $('grid').replaceChildren(...list.map(card));
+    const emp = $('empty');
+    emp.classList.toggle('hide', list.length > 0);
+    emp.textContent = DATA.products.length ? 'No hay prendas con ese filtro.' : (admin ? 'Aún no hay prendas. Usa “Tomar foto” o “Subir fotos”.' : 'Pronto subiremos prendas.');
+    // condiciones
+    $('conds').textContent = s.conditions || '';
+    $('foot').classList.toggle('hide', !s.conditions);
+    // admin UI
+    document.body.classList.toggle('admin', admin);
+    $('admTag').classList.toggle('hide', !admin);
+    $('btnSettings').classList.toggle('hide', !admin);
+    $('btnExit').classList.toggle('hide', !admin);
+    renderCartBadge();
+  }
+  function card(p) {
+    const sold = !avail(p);
+    const ph = h('div', { class: 'ph', on: { click: () => admin ? editProduct(p.id) : showProduct(p.id) } },
+      p.photos[0] ? h('img', { src: p.photos[0], alt: p.name, loading: 'lazy' }) : null,
+      p.hidden ? h('span', { class: 'tag draft' }, 'Borrador') : (sold ? h('span', { class: 'tag sold' }, 'Vendido') : null));
+    const meta = h('div', { class: 'meta' },
+      h('p', { class: 'nm' }, p.name || 'Sin nombre'),
+      h('p', { class: 'pr' }, p.price ? money(p.price) : 'Sin precio'),
+      p.sizes ? h('p', { class: 'sz' }, 'Talla: ' + p.sizes) : null);
+    const kids = [ph, meta];
+    if (admin) kids.push(h('div', { class: 'admbar' },
+      h('button', { class: 'btn sm', on: { click: () => editProduct(p.id) } }, 'Editar'),
+      h('button', { class: 'btn ghost sm', on: { click: () => { p.stock = sold ? 1 : 0; persist(); render(); } } }, sold ? 'Marcar disponible' : 'Marcar vendido')));
+    return h('div', { class: 'card' + (sold || p.hidden ? ' off' : '') }, kids);
+  }
+
+  /* ---------- Producto (cliente) ---------- */
+  function showProduct(id) {
+    const p = DATA.products.find(x => x.id === id); if (!p) return;
+    const sizes = p.sizes ? p.sizes.split(/[,/]+/).map(x => x.trim()).filter(Boolean) : [];
+    let size = sizes.length === 1 ? sizes[0] : '';
+    const sold = !avail(p);
+    const sizeBox = h('div', { class: 'sizes' });
+    const addBtn = h('button', { class: 'btn wa', disabled: sold, on: { click: () => {
+      if (sizes.length > 1 && !size) { toast('Elige una talla'); return; }
+      addToCart(p, size); close('ovProd');
+    } } }, sold ? 'Vendido' : 'Agregar al pedido');
+    function drawSizes() { sizeBox.replaceChildren(...sizes.length > 1 ? sizes.map(z => h('button', { class: 'chip' + (size === z ? ' on' : ''), on: { click: () => { size = z; drawSizes(); } } }, z)) : []); }
+    drawSizes();
+    $('shProd').replaceChildren(
+      h('div', { class: 'gal' }, p.photos.map(u => h('img', { src: u, alt: p.name }))),
+      h('h2', { style: 'margin-top:12px' }, p.name),
+      h('p', { style: 'font-size:20px;font-weight:700;margin:0 0 6px' }, money(p.price)),
+      p.state ? h('p', { class: 'note' }, 'Estado: ' + p.state) : null,
+      p.sizes ? h('p', { class: 'note' }, 'Tallas: ' + p.sizes) : null,
+      p.description ? h('p', { style: 'white-space:pre-line' }, p.description) : null,
+      sizeBox,
+      h('div', { class: 'row' }, addBtn, h('button', { class: 'btn ghost', on: { click: () => close('ovProd') } }, 'Cerrar')));
+    open('ovProd');
+  }
+
+  /* ---------- Carro ---------- */
+  function saveCart() { store.set('cart', JSON.stringify(cart)); renderCartBadge(); }
+  function renderCartBadge() {
+    const n = cart.reduce((a, c) => a + c.qty, 0);
+    $('cartCount').textContent = n; $('cartCount').classList.toggle('hide', !n);
+  }
+  function addToCart(p, size) {
+    const hit = cart.find(c => c.id === p.id && c.size === size);
+    const have = cart.filter(c => c.id === p.id).reduce((a, c) => a + c.qty, 0);
+    if (have >= (p.stock | 0)) { toast('Ya agregaste todas las unidades disponibles'); return; }
+    if (hit) hit.qty++; else cart.push({ id: p.id, size, qty: 1 });
+    saveCart(); toast('Agregado a tu pedido');
+  }
+  function cartLines() {
+    return cart.map(c => ({ ...c, p: DATA.products.find(x => x.id === c.id) })).filter(c => c.p && avail(c.p));
+  }
+  function openCart() {
+    const lines = cartLines();
+    cart = lines.map(({ id, size, qty }) => ({ id, size, qty })); saveCart();
+    const sh = $('shCart');
+    if (!lines.length) {
+      sh.replaceChildren(h('h2', {}, 'Mi pedido'), h('p', { class: 'note' }, 'Tu pedido está vacío. Agrega prendas desde el catálogo.'),
+        h('button', { class: 'btn', on: { click: () => close('ovCart') } }, 'Seguir mirando'));
+      open('ovCart'); return;
+    }
+    const total = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
+    const nameIn = h('input', { class: 't', id: 'cName', placeholder: 'Tu nombre', value: store.get('cname') || '', autocomplete: 'name' });
+    const noteIn = h('textarea', { class: 't', id: 'cNote', placeholder: 'Comentario, comuna de despacho, etc. (opcional)', style: 'min-height:64px' });
+    const send = h('button', { class: 'btn wa', on: { click: () => sendOrder(lines, total, nameIn.value.trim(), noteIn.value.trim()) } }, 'Enviar pedido por WhatsApp');
+    sh.replaceChildren(
+      h('h2', {}, 'Mi pedido'),
+      ...lines.map(l => h('div', { class: 'cartrow' },
+        l.p.photos[0] ? h('img', { src: l.p.photos[0], alt: '' }) : h('div'),
+        h('div', { class: 'i' }, h('div', { style: 'font-weight:600' }, l.p.name), h('div', { class: 'note' }, (l.size ? 'Talla ' + l.size + ' · ' : '') + money(l.p.price))),
+        h('div', { class: 'row' },
+          h('button', { class: 'chip', on: { click: () => { l.qty--; if (l.qty <= 0) cart = cart.filter(c => !(c.id === l.id && c.size === l.size)); else cart.find(c => c.id === l.id && c.size === l.size).qty = l.qty; saveCart(); openCart(); } } }, '−'),
+          h('span', {}, l.qty),
+          h('button', { class: 'chip', on: { click: () => { const have = cart.filter(c => c.id === l.id).reduce((a, c) => a + c.qty, 0); if (have >= l.p.stock) { toast('No hay más unidades'); return; } cart.find(c => c.id === l.id && c.size === l.size).qty++; saveCart(); openCart(); } } }, '+')))),
+      h('div', { class: 'total' }, h('span', {}, 'Total'), h('span', {}, money(total))),
+      h('label', { class: 'f', for: 'cName' }, 'Tu nombre'), nameIn,
+      h('label', { class: 'f', for: 'cNote' }, 'Comentario'), noteIn,
+      h('p', { class: 'note' }, 'Se abrirá WhatsApp con tu pedido listo para enviar. El pago y el despacho se coordinan por ahí.'),
+      h('div', { class: 'row' }, send, h('button', { class: 'btn ghost', on: { click: () => close('ovCart') } }, 'Seguir mirando')));
+    open('ovCart');
+  }
+  function sendOrder(lines, total, name, note) {
+    const num = (DATA.settings.whatsapp || '').replace(/\D/g, '');
+    if (!num) { toast('La tienda aún no tiene WhatsApp configurado'); return; }
+    if (!name) { toast('Escribe tu nombre'); $('cName').focus(); return; }
+    store.set('cname', name);
+    const lineTxt = lines.map((l, i) => `${i + 1}. ${l.p.name}${l.size ? ' (talla ' + l.size + ')' : ''}${l.qty > 1 ? ' x' + l.qty : ''} – ${money(l.p.price * l.qty)}\n   ${location.origin}/?p=${l.p.id}`).join('\n');
+    const msg = `Hola! Quiero hacer este pedido en ${DATA.settings.storeName || 'la tienda'}:\n\n${lineTxt}\n\nTotal: ${money(total)}\nNombre: ${name}${note ? '\nComentario: ' + note : ''}`;
+    const url = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+    const a = h('a', { href: url, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove();
+  }
+
+  /* ---------- Admin ---------- */
+  function newId() { return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
+  async function enterAdmin() {
+    const saved = store.get('pin');
+    if (saved) { PIN = saved; admin = true; try { await api('/api/auth', { method: 'POST' }); render(); return; } catch (_) { admin = false; PIN = ''; store.del('pin'); } }
+    $('pinIn').value = ''; $('pinErr').textContent = ''; open('ovPin'); setTimeout(() => $('pinIn').focus(), 50);
+  }
+  function exitAdmin() { admin = false; PIN = ''; store.del('pin'); history.replaceState(null, '', location.pathname + location.search); render(); }
+  $('pinOk').onclick = async () => {
+    PIN = $('pinIn').value.trim(); admin = true;
+    try { await api('/api/auth', { method: 'POST' }); store.set('pin', PIN); close('ovPin'); render(); toast('Modo edición activado'); }
+    catch (e) { admin = false; PIN = ''; $('pinErr').textContent = e.status === 401 ? 'PIN incorrecto' : 'No se pudo verificar. Intenta de nuevo.'; }
+  };
+  $('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('pinOk').click(); });
+  $('pinNo').onclick = () => { close('ovPin'); history.replaceState(null, '', location.pathname + location.search); };
+  $('btnExit').onclick = exitAdmin;
+
+  // Redimensiona la foto antes de subirla (los celulares sacan fotos pesadas)
+  async function shrink(file) {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const max = 1400, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+  }
+  async function uploadFiles(files) {
+    const urls = [];
+    let i = 0;
+    for (const f of files) {
+      i++; $('saveStat').textContent = `Subiendo foto ${i} de ${files.length}…`;
+      try {
+        const blob = await shrink(f);
+        const r = await api('/api/upload', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
+        urls.push(r.url);
+      } catch (e) { toast('No se pudo subir una foto: ' + e.message); if (e.status === 401) { exitAdmin(); break; } }
+    }
+    $('saveStat').textContent = '';
+    return urls;
+  }
+  async function newProductsFromFiles(files) {
+    files = [...files]; if (!files.length) return;
+    const urls = await uploadFiles(files);
+    urls.forEach(u => DATA.products.unshift({ id: newId(), name: '', price: 0, description: '', sizes: '', category: '', state: '', stock: 1, hidden: true, photos: [u], createdAt: Date.now() }));
+    if (urls.length) { await persist(); render(); toast(urls.length === 1 ? 'Prenda creada. Toca “Editar” para ponerle nombre y precio.' : urls.length + ' prendas creadas como borrador. Edita cada una.', 4200); if (urls.length === 1) editProduct(DATA.products[0].id); }
+  }
+  $('btnCam').onclick = () => { $('fileCam').value = ''; $('fileCam').click(); };
+  $('btnPick').onclick = () => { $('filePick').value = ''; $('filePick').click(); };
+  $('fileCam').onchange = e => newProductsFromFiles(e.target.files);
+  $('filePick').onchange = e => newProductsFromFiles(e.target.files);
+  $('fileAdd').onchange = async e => {
+    const p = DATA.products.find(x => x.id === addTarget); if (!p) return;
+    const urls = await uploadFiles([...e.target.files]);
+    p.photos.push(...urls); await persist(); if ($('ovEdit').classList.contains('open')) editProduct(p.id);
+  };
+
+  function editProduct(id) {
+    const p = DATA.products.find(x => x.id === id); if (!p) return;
+    const draft = JSON.parse(JSON.stringify(p));
+    const sh = $('shEdit');
+    const inp = (label, key, props = {}) => {
+      const el = h(props.area ? 'textarea' : 'input', { class: 't', id: 'e_' + key, value: draft[key] ?? '', ...props.attrs });
+      if (props.area) el.value = draft[key] ?? '';
+      el.addEventListener('input', () => { draft[key] = props.num ? Number(el.value) : el.value; });
+      return [h('label', { class: 'f', for: 'e_' + key }, label), el];
+    };
+    const thumbs = h('div', { class: 'thumbs' });
+    function drawThumbs() {
+      thumbs.replaceChildren(...draft.photos.map((u, i) => h('div', { class: 'thumb' },
+        h('img', { src: u, alt: '', on: { click: () => { if (i > 0) { draft.photos.unshift(draft.photos.splice(i, 1)[0]); drawThumbs(); } } } }),
+        i === 0 ? h('span', { class: 'first' }, 'Portada') : null,
+        h('button', { title: 'Quitar foto', on: { click: () => { draft.photos.splice(i, 1); drawThumbs(); } } }, '×'))),
+        h('button', { class: 'addph', on: { click: async () => { p.photos = draft.photos; addTarget = id; $('fileAdd').value = ''; $('fileAdd').click(); } } }, '+ Foto'));
+    }
+    drawThumbs();
+    const vis = h('input', { type: 'checkbox', id: 'e_vis', checked: !draft.hidden });
+    const sold = h('input', { type: 'checkbox', id: 'e_sold', checked: !(draft.stock > 0) });
+    const catList = h('datalist', { id: 'catList' }, [...new Set(DATA.products.map(x => x.category).filter(Boolean))].map(c => h('option', { value: c })));
+    sh.replaceChildren(
+      h('h2', {}, p.name ? 'Editar prenda' : 'Nueva prenda'),
+      h('p', { class: 'note' }, 'Toca una foto para dejarla de portada.'), thumbs,
+      ...inp('Nombre', 'name', { attrs: { placeholder: 'Ej: Polera negra Zara' } }),
+      ...inp('Precio (CLP)', 'price', { num: true, attrs: { type: 'number', inputMode: 'numeric', min: 0, step: 100 } }),
+      ...inp('Tallas disponibles (separadas por coma)', 'sizes', { attrs: { placeholder: 'S, M, L' } }),
+      ...inp('Categoría', 'category', { attrs: { placeholder: 'Ej: Poleras, Jeans, Vestidos', list: 'catList' } }), catList,
+      ...inp('Estado / condición', 'state', { attrs: { placeholder: 'Ej: Como nuevo, usado en buen estado' } }),
+      ...inp('Descripción', 'description', { area: true, attrs: { placeholder: 'Material, medidas, detalles…' } }),
+      ...inp('Unidades disponibles', 'stock', { num: true, attrs: { type: 'number', inputMode: 'numeric', min: 0, max: 999 } }),
+      h('label', { class: 'f row' }, vis, 'Visible en la tienda'),
+      h('label', { class: 'f row' }, sold, 'Marcar como vendido (pone las unidades en 0)'),
+      h('p', { class: 'note' }, draft.hidden ? 'Esta prenda es un borrador: no se ve en la tienda hasta que la dejes visible.' : ''),
+      h('div', { class: 'row', style: 'margin-top:14px;flex-wrap:wrap' },
+        h('button', { class: 'btn', on: { click: async () => {
+          draft.hidden = !vis.checked;
+          if (sold.checked) draft.stock = 0; else if (!(draft.stock > 0)) draft.stock = 1;
+          if (!draft.hidden && (!draft.name.trim() || !(draft.price > 0))) { toast('Para publicar, ponle nombre y precio'); return; }
+          if (!draft.photos.length) { toast('Agrega al menos una foto'); return; }
+          Object.assign(p, draft); close('ovEdit'); render(); await persist(); render();
+        } } }, 'Guardar'),
+        h('button', { class: 'btn ghost', on: { click: () => close('ovEdit') } }, 'Cancelar'),
+        h('button', { class: 'btn danger', on: { click: async () => {
+          if (!confirm('¿Eliminar esta prenda? No se puede deshacer.')) return;
+          DATA.products = DATA.products.filter(x => x.id !== id); close('ovEdit'); render(); await persist();
+        } } }, 'Eliminar'),
+        h('button', { class: 'btn ghost', on: { click: () => { const u = location.origin + '/?p=' + id; navigator.clipboard?.writeText(u).then(() => toast('Link copiado'), () => toast(u, 6000)); } } }, 'Copiar link')));
+    open('ovEdit');
+  }
+
+  $('btnSettings').onclick = () => {
+    const s = DATA.settings, d = { ...s };
+    const f = (label, key, area, ph) => { const el = h(area ? 'textarea' : 'input', { class: 't', id: 's_' + key, placeholder: ph || '' }); el.value = d[key] || ''; el.addEventListener('input', () => d[key] = el.value); return [h('label', { class: 'f', for: 's_' + key }, label), el]; };
+    $('shSet').replaceChildren(
+      h('h2', {}, 'Ajustes de la tienda'),
+      ...f('Nombre de la tienda', 'storeName'),
+      ...f('Frase bajo el nombre', 'tagline'),
+      ...f('WhatsApp que recibe los pedidos (con código de país, sin +)', 'whatsapp', false, '56912345678'),
+      ...f('Condiciones (pago, despacho, cambios…)', 'conditions', true),
+      h('div', { class: 'row', style: 'margin-top:14px' },
+        h('button', { class: 'btn', on: { click: async () => { DATA.settings = { ...s, ...d }; close('ovSet'); render(); await persist(); render(); } } }, 'Guardar'),
+        h('button', { class: 'btn ghost', on: { click: () => close('ovSet') } }, 'Cancelar')));
+    open('ovSet');
+  };
+
+  /* ---------- Init ---------- */
+  $('btnCart').onclick = openCart;
+  $('q').addEventListener('input', e => { query = e.target.value; render(); });
+  try { cart = JSON.parse(store.get('cart') || '[]'); } catch (_) { cart = []; }
+  load().then(() => {
+    const pid = new URLSearchParams(location.search).get('p');
+    if (pid && DATA.products.some(p => p.id === pid && (!p.hidden))) showProduct(pid);
+    if (location.hash === '#admin') enterAdmin();
+  });
+  addEventListener('hashchange', () => { if (location.hash === '#admin' && !admin) enterAdmin(); });
+})();
+</script>
+</body>
+</html>
