@@ -72,6 +72,7 @@ function sanitize(input) {
     id: s(p.id, 40).replace(/[^a-zA-Z0-9_-]/g, '') || crypto.randomBytes(5).toString('hex'),
     name: s(p.name, 120),
     price: Math.max(0, Math.round(Number(p.price) || 0)),
+    refPrice: Math.max(0, Math.round(Number(p.refPrice) || 0)),
     description: s(p.description, 2000),
     sizes: s(p.sizes, 120),
     category: s(p.category, 40),

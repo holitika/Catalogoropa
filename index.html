@@ -42,6 +42,9 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.94);bac
 .tag{position:absolute;top:8px;left:8px;background:rgba(31,29,26,.85);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px}
 .tag.draft{background:#d68a00}
 .tag.sold{background:var(--danger)}
+.tag.pct{left:auto;right:8px;background:var(--wa)}
+.was{text-decoration:line-through;color:var(--mute);font-weight:400;margin-right:6px}
+.now{font-weight:700}
 .card.off .ph img{opacity:.45}
 .admbar{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
 .empty{text-align:center;color:var(--mute);padding:60px 10px}
@@ -197,6 +200,9 @@ body.admin .fab{display:flex}
 
   /* ---------- Render ---------- */
   const avail = p => (p.stock | 0) > 0;
+  const onSale = p => p.refPrice > p.price && p.price > 0;
+  const pct = p => Math.round((1 - p.price / p.refPrice) * 100);
+  const priceNode = p => p.price ? h('span', {}, onSale(p) ? h('span', { class: 'was' }, money(p.refPrice)) : null, h('span', { class: onSale(p) ? 'now' : '' }, money(p.price))) : 'Sin precio';
   function visible() {
     const q = query.trim().toLowerCase();
     return DATA.products
@@ -236,10 +242,11 @@ body.admin .fab{display:flex}
     const sold = !avail(p);
     const ph = h('div', { class: 'ph', on: { click: () => admin ? editProduct(p.id) : showProduct(p.id) } },
       p.photos[0] ? h('img', { src: p.photos[0], alt: p.name, loading: 'lazy' }) : null,
-      p.hidden ? h('span', { class: 'tag draft' }, 'Borrador') : (sold ? h('span', { class: 'tag sold' }, 'Vendido') : null));
+      p.hidden ? h('span', { class: 'tag draft' }, 'Borrador') : (sold ? h('span', { class: 'tag sold' }, 'Vendido') : null),
+      onSale(p) && !sold ? h('span', { class: 'tag pct' }, '-' + pct(p) + '%') : null);
     const meta = h('div', { class: 'meta' },
       h('p', { class: 'nm' }, p.name || 'Sin nombre'),
-      h('p', { class: 'pr' }, p.price ? money(p.price) : 'Sin precio'),
+      h('p', { class: 'pr' }, priceNode(p)),
       p.sizes ? h('p', { class: 'sz' }, 'Talla: ' + p.sizes) : null);
     const kids = [ph, meta];
     if (admin) kids.push(h('div', { class: 'admbar' },
@@ -264,7 +271,7 @@ body.admin .fab{display:flex}
     $('shProd').replaceChildren(
       h('div', { class: 'gal' }, p.photos.map(u => h('img', { src: u, alt: p.name }))),
       h('h2', { style: 'margin-top:12px' }, p.name),
-      h('p', { style: 'font-size:20px;font-weight:700;margin:0 0 6px' }, money(p.price)),
+      h('p', { style: 'font-size:20px;margin:0 0 6px' }, priceNode(p), onSale(p) ? h('span', { class: 'note', style: 'margin-left:8px' }, '(-' + pct(p) + '%)') : null),
       p.state ? h('p', { class: 'note' }, 'Estado: ' + p.state) : null,
       p.sizes ? h('p', { class: 'note' }, 'Tallas: ' + p.sizes) : null,
       p.description ? h('p', { style: 'white-space:pre-line' }, p.description) : null,
@@ -371,7 +378,7 @@ body.admin .fab{display:flex}
   async function newProductsFromFiles(files) {
     files = [...files]; if (!files.length) return;
     const urls = await uploadFiles(files);
-    urls.forEach(u => DATA.products.unshift({ id: newId(), name: '', price: 0, description: '', sizes: '', category: '', state: '', stock: 1, hidden: true, photos: [u], createdAt: Date.now() }));
+    urls.forEach(u => DATA.products.unshift({ id: newId(), name: '', price: 0, refPrice: 0, description: '', sizes: '', category: '', state: '', stock: 1, hidden: true, photos: [u], createdAt: Date.now() }));
     if (urls.length) { await persist(); render(); toast(urls.length === 1 ? 'Prenda creada. Toca “Editar” para ponerle nombre y precio.' : urls.length + ' prendas creadas como borrador. Edita cada una.', 4200); if (urls.length === 1) editProduct(DATA.products[0].id); }
   }
   $('btnCam').onclick = () => { $('fileCam').value = ''; $('fileCam').click(); };
@@ -410,7 +417,8 @@ body.admin .fab{display:flex}
       h('h2', {}, p.name ? 'Editar prenda' : 'Nueva prenda'),
       h('p', { class: 'note' }, 'Toca una foto para dejarla de portada.'), thumbs,
       ...inp('Nombre', 'name', { attrs: { placeholder: 'Ej: Polera negra Zara' } }),
-      ...inp('Precio (CLP)', 'price', { num: true, attrs: { type: 'number', inputMode: 'numeric', min: 0, step: 100 } }),
+      ...inp('Precio de referencia (CLP, opcional: se muestra tachado)', 'refPrice', { num: true, attrs: { type: 'number', inputMode: 'numeric', min: 0, step: 100, placeholder: 'Ej: 19990' } }),
+      ...inp('Precio de venta / con descuento (CLP)', 'price', { num: true, attrs: { type: 'number', inputMode: 'numeric', min: 0, step: 100, placeholder: 'Ej: 12990' } }),
       ...inp('Tallas disponibles (separadas por coma)', 'sizes', { attrs: { placeholder: 'S, M, L' } }),
       ...inp('Categoría', 'category', { attrs: { placeholder: 'Ej: Poleras, Jeans, Vestidos', list: 'catList' } }), catList,
       ...inp('Estado / condición', 'state', { attrs: { placeholder: 'Ej: Como nuevo, usado en buen estado' } }),
@@ -424,6 +432,8 @@ body.admin .fab{display:flex}
           draft.hidden = !vis.checked;
           if (sold.checked) draft.stock = 0; else if (!(draft.stock > 0)) draft.stock = 1;
           if (!draft.hidden && (!draft.name.trim() || !(draft.price > 0))) { toast('Para publicar, ponle nombre y precio'); return; }
+          draft.refPrice = Number(draft.refPrice) || 0;
+          if (draft.refPrice > 0 && draft.refPrice <= draft.price) { toast('El precio de referencia debe ser mayor que el de venta (o déjalo vacío)'); return; }
           if (!draft.photos.length) { toast('Agrega al menos una foto'); return; }
           Object.assign(p, draft); close('ovEdit'); render(); await persist(); render();
         } } }, 'Guardar'),
